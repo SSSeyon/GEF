@@ -1,5 +1,5 @@
 // GEF Service Worker — cache-first app shell, network-first data
-const CACHE = 'gef-v1';
+const CACHE = 'gef-v2';
 
 const SHELL = [
   './',
@@ -20,10 +20,11 @@ self.addEventListener('install', e => {
   );
 });
 
+// Other apps share this address (ssseyon.github.io) and its storage: only ever clear our own.
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('gef-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

@@ -406,7 +406,7 @@ body.dark .erow{background:var(--bge)}
 <body>
 <div id="offline-banner" class="offline-banner">You're offline &mdash; showing cached data</div>
 <div id="ptr-indicator" class="ptr-indicator"><svg viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Refreshing&hellip;</div>
-<div id="sw-banner" class="sw-banner hidden">New version available. <a href="" onclick="event.preventDefault();(('caches' in window)?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}))}).then(function(){location.reload(true)}).catch(function(){location.reload(true)}):location.reload(true))">Refresh</a> to update.</div>
+<div id="sw-banner" class="sw-banner hidden">New version available. <a href="" onclick="event.preventDefault();(('caches' in window)?caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('gef-')===0;}).map(function(k){return caches.delete(k);}))}).then(function(){location.reload(true)}).catch(function(){location.reload(true)}):location.reload(true))">Refresh</a> to update.</div>
 <div id="update-banner" class="update-banner hidden">
   <span id="update-banner-msg"></span>
   <button id="update-banner-btn" class="update-banner-btn">Update now</button>
@@ -505,13 +505,13 @@ body.dark .erow{background:var(--bge)}
     <div class="aprv-hint">Click any highlighted text to edit &middot; changes are saved to this draft</div>
   </div>
 </div>
-<div class="ver" id="ver-badge">V1.19.0</div>
+<div class="ver" id="ver-badge">V1.19.1</div>
 <div class="toast" id="toast"></div>
 <script>
 const ADMIN_PASSPHRASE='gbago-admin';
 const DEFAULT_REPO='';
 const DEFAULT_BRANCH='main';
-const APP_VERSION='V1.19.0';
+const APP_VERSION='V1.19.1';
 const GEMINI_MODEL='gemini-2.5-flash';
 
 const GEF=(function(){
@@ -2685,15 +2685,15 @@ function renderSettings(){
       var btn=el.querySelector('#cfg-hard-refresh');
       btn.disabled=true;btn.textContent='Refreshing\u2026';
       try{
-        // Unregister all service workers
+        // Other apps share this address: only touch our own worker and caches.
         if('serviceWorker' in navigator){
           var regs=await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(function(r){return r.unregister();}));
+          await Promise.all(regs.filter(function(r){return r.scope.indexOf(new URL('./',location.href).href)===0;}).map(function(r){return r.unregister();}));
         }
         // Clear all caches
         if('caches' in window){
           var keys=await caches.keys();
-          await Promise.all(keys.map(function(k){return caches.delete(k);}));
+          await Promise.all(keys.filter(function(k){return k.indexOf('gef-')===0;}).map(function(k){return caches.delete(k);}));
         }
       }catch(e){/* keep going regardless */}
       // Hard reload — bypass HTTP cache
@@ -3884,7 +3884,7 @@ function openPdfPreview(mode){
       // Clear service worker cache then hard reload
       if('caches' in window){
         caches.keys().then(function(keys){
-          return Promise.all(keys.map(function(k){return caches.delete(k);}));
+          return Promise.all(keys.filter(function(k){return k.indexOf('gef-')===0;}).map(function(k){return caches.delete(k);}));
         }).finally(function(){window.location.reload(true);});
       }else{window.location.reload(true);}
     };
@@ -3945,7 +3945,7 @@ async function boot(){
       var doReload=function(){window.location.reload(true);};
       if('caches' in window){
         caches.keys().then(function(keys){
-          return Promise.all(keys.map(function(k){return caches.delete(k);}));
+          return Promise.all(keys.filter(function(k){return k.indexOf('gef-')===0;}).map(function(k){return caches.delete(k);}));
         }).then(doReload).catch(doReload);
       }else{doReload();}
     });
